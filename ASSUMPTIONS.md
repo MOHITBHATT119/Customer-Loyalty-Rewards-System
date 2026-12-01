@@ -1,44 +1,33 @@
-# Assumptions & Design Decisions
+# Assumptions
 
-The prompt leaves several operational details open ("a factory that produces physical products sold in boxes"). Below are the gaps I filled and why each option was chosen.
+The prompt leaves most of the product details open ("a factory that produces physical products sold in boxes"). Here are the decisions I made to fill in those gaps and why they seemed practical for this kind of business.
 
-## 1. Proof of Purchase: Printed 12-Character Box Codes
+## 1. Using printed 12-character codes inside boxes
+Factories usually sell through distributors and retail shops, so they never see store receipts directly. Asking customers to upload receipt photos would require manual review or OCR, and still would not tell you which specific box came from the factory. Printing a unique 12-character code (`ABCD-EFGH-JKLM`) inside or on each sealed box works regardless of where the customer bought it.
 
-- **Choice:** Each product box includes a unique 12-character alphanumeric code (`ABCD-EFGH-JKLM`) generated from a 30-character alphabet (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, omitting `I`, `O`, `0`, `1`).
-- **Why:** A factory usually sells through distributors and retail stores, so it does not have direct access to retail POS receipts. Putting a unique code inside or on the sealed box is independent of the retailer, requires no receipt OCR, and avoids hard-to-read characters when customers type the code manually.
-- **Alternative considered:** Receipt photo uploads or QR codes only. Photo verification adds manual review overhead, and QR-only links still break if a customer's camera cannot scan a creased label—typing 12 characters works everywhere.
+I also restricted the alphabet to 30 characters (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`), leaving out `I`, `O`, `0`, and `1` so nobody misreads a printout.
 
-## 2. Code Storage & Printing Workflow
+## 2. Storing code hashes instead of plaintext
+Once a batch of codes is generated, the owner sees the plaintext list once (and can download a CSV for the printer). After that, the database only keeps the SHA-256 hash (`code_hash`) and the last 4 characters (`code_hint`). If someone ever leaks the database, they cannot pull out unused codes and redeem them, while the 4-character hint is still enough for support or debugging. Because the codes are random 12-character strings (~$30^{12}$ possibilities), a straight SHA-256 hash lets us look them up quickly in SQLite without needing per-row salts.
 
-- **Choice:** Plaintext box codes are displayed once on creation (with a client-side CSV download button) and stored in SQLite only as normalized SHA-256 digests (`code_hash`) plus the last 4 characters (`code_hint`).
-- **Why:** If the database is ever leaked, attackers cannot recover unclaimed box codes. Keeping the last 4 characters lets the owner identify codes in support tickets or audit logs without exposing the full secret. Because box codes are high-entropy random strings ($30^{12} \approx 5.3 \times 10^{17}$ combinations), fast SHA-256 hashing is sufficient without slow per-row salting, while still allowing indexed O(1) lookups.
+## 3. Forgiving code input formatting
+Customers often type codes in lowercase or leave out the dashes. `normalize_code()` strips non-alphanumeric characters and converts everything to uppercase before hashing, so `abcd efgh jklm` works just as well as `ABCD-EFGH-JKLM`.
 
-## 3. Input Normalization
+## 4. Flat points per box and an append-only ledger
+Rather than keeping a single `points` integer column on `users`, every point change goes into `points_ledger` (positive for claimed boxes or refunds, negative for redemptions). A user's balance is `SUM(delta)`. It is slightly more SQL than a counter column, but it means you can always trace where every point came from.
 
-- **Choice:** Codes are normalized before hashing by uppercasing and stripping spaces/hyphens (`abcd efgh jklm` and `ABCD-EFGH-JKLM` map to the same hash).
-- **Why:** Reduces customer support friction from accidental lowercase letters or missing hyphens without weakening entropy.
+Each box currently awards a flat `POINTS_PER_BOX` (default `10`, configurable in `.env`). If the factory later sells different box sizes, adding a `points_value` column to `batches` would be straightforward.
 
-## 4. Points System & Ledger Model
+## 5. Stopping fraud and code sharing
+To keep people from guessing codes or reusing a friend's box:
+- Claiming updates the row atomically with `WHERE status = 'unused' AND expires_at > datetime('now')`, so concurrent requests cannot double-claim a code.
+- Failed claims are counted in `audit_log` and locked out after 5 misses in 10 minutes (`RATE_LIMIT_MAX_ATTEMPTS` and `RATE_LIMIT_WINDOW_MINUTES`), checked by both `user_id` and `ip_address` so creating extra accounts from the same IP does not bypass the limit.
+- Codes expire after 365 days by default (`CODE_EXPIRY_DAYS`).
+- The owner can void an individual unused code or all unused codes in a batch if boxes are lost, damaged, or recalled.
+- Redeeming a reward uses `BEGIN IMMEDIATE` in SQLite so two rapid clicks cannot spend the same balance twice.
 
-- **Choice:** Every valid box earns a configurable flat number of points (`POINTS_PER_BOX`, default `10`), recorded as rows in an append-only `points_ledger` table rather than a mutable `balance` integer on `users`.
-- **Why:** An append-only ledger gives a complete audit trail of how a customer reached their current balance (claims, redemptions, and void refunds) and makes balance inconsistencies easy to spot. Flat points per box keeps the rules simple for a single-product factory; batch-specific point tiers could be added later as a column on `batches`.
+## 6. Two-step reward fulfillment
+When a customer redeems points, stock goes down right away and they get a `RDM-XXXX-XXXX` voucher code with status `active`. Since physical rewards have to be packed or applied manually, the factory owner marks them `fulfilled` later (or `void` if cancelled, which puts the item back in stock and refunds the points).
 
-## 5. Fraud, Reuse, and Abuse Prevention
-
-- **Choice:**
-  - Single-use enforcement via an atomic SQL `UPDATE codes SET status = 'claimed' ... WHERE code_hash = ? AND status = 'unused' AND expires_at > datetime('now')`.
-  - Per-user and per-IP sliding-window rate limiting on failed claims (`RATE_LIMIT_MAX_ATTEMPTS=5` within `RATE_LIMIT_WINDOW_MINUTES=10`).
-  - Default code expiry of 365 days (`CODE_EXPIRY_DAYS=365`).
-  - Ability for the factory owner to void an individual unused code or all unused codes in a recalled/stolen batch.
-  - Immediate SQLite write transactions (`BEGIN IMMEDIATE`) during reward redemption so concurrent clicks cannot double-spend a user's balance.
-- **Why:** A factory promotion must handle both casual code sharing ("I gave my code to a friend") and automated guessing scripts. Atomic SQL updates stop race conditions without an external lock service.
-
-## 6. Reward Fulfillment Lifecycle
-
-- **Choice:** Redeeming points generates a `RDM-XXXX-XXXX` voucher code, deducts stock immediately, and creates a redemption with status `active`. The factory owner later marks it `fulfilled` (once shipped/applied) or `void` (which restores stock and refunds points).
-- **Why:** Physical rewards (like a free product box or branded merchandise) cannot be fulfilled instantaneously at click time, so separating `active` from `fulfilled` models real warehouse fulfillment.
-
-## 7. Authentication & Roles
-
-- **Choice:** Two roles (`customer` and `admin`), where customers self-register and the factory owner admin account is bootstrapped from `.env` (`ADMIN_USERNAME`, `ADMIN_PASSWORD`) on first run.
-- **Why:** Prevents anyone from registering themselves as an admin via the public `/register` page while keeping initial setup effortless.
+## 7. Accounts and admin setup
+Customers register normally on `/register`. The factory owner's `admin` account is created automatically on startup using `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env`, so nobody can sign up as an admin through the public registration form.

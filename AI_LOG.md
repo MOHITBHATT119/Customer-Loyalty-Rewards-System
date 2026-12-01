@@ -1,46 +1,47 @@
-# AI Collaboration Log
+# AI Log
 
-This file records the main prompts I used while designing and building BoxRewards, along with cases where the AI made mistakes that I caught and fixed.
+Notes on the main prompts I used to build BoxRewards and the places where the AI's output was broken or incomplete and needed fixing.
 
----
+## 1. Designing the proof-of-purchase flow
+**Prompt:** *"A factory sells physical products in boxes and wants a loyalty rewards system. Suggest a simple way for customers to prove they bought a product without integrating with retail store POS systems, and list the main fraud risks."*
 
-## 1. Framing the Problem & Filling Requirements Gaps
-**Prompt:** *"A factory sells physical products in boxes and wants a customer loyalty rewards system. Suggest a simple proof-of-purchase mechanism that works without retail store integration, plus what fraud vectors we need to block."*  
-**Outcome:** Chose unique 12-character printed box codes (`ABCD-EFGH-JKLM`) using an unambiguous 30-character alphabet, combined with hashed storage, atomic single-use SQL updates, and rate limiting. Documented these decisions in `ASSUMPTIONS.md`.
+We settled on unique 12-character codes printed on each box (`ABCD-EFGH-JKLM`) using an unambiguous 30-character alphabet, hashed with SHA-256 in the database, with single-use SQL updates and rate limiting. I wrote these decisions up in `ASSUMPTIONS.md`.
 
-## 2. Database Schema & Ledger Design
-**Prompt:** *"Design a SQLite schema for users, box code batches, individual codes, a points ledger, rewards, redemptions, and an audit log."*  
-**Outcome:** Generated the 7-table schema in `db.py` using an append-only `points_ledger` instead of a mutable `balance` column on `users`, and storing only `code_hash` + `code_hint` in `codes`.
+## 2. Database schema
+**Prompt:** *"Write a SQLite schema for users, code batches, box codes, a points ledger, rewards, redemptions, and an audit log."*
 
-## 3. Application Factory, Blueprints, and Templates
-**Prompt:** *"Scaffold a clean Flask 3 application with separate blueprints for auth, customer dashboard/claim/redeem, and admin batch/reward/audit views using Bootstrap 5."*  
-**Outcome:** Created `app.py`, `auth.py`, `customer.py`, `admin.py`, `main.py`, and the Jinja2 templates under `templates/`.
+This produced the 7-table layout in `db.py`. Using an append-only `points_ledger` instead of a mutable balance column made refunds and auditing much cleaner later on.
 
-## 4. Mistake #1 — Broken `click` Import in `app.py` (Caught by Running Tests)
-**What the AI wrote:** In `app.py`, the AI wrote `from flask import Flask, click, render_template` to register the `flask seed` CLI command.  
-**How I noticed:** As soon as I ran `python -m unittest discover -s tests -v`, test collection crashed with:
-`ImportError: cannot import name 'click' from 'flask'`. Flask 3 does not re-export `click` from the `flask` package namespace.  
-**How I fixed it:** Changed the import in `app.py` to `import click` directly and `from flask import Flask, render_template`, and also replaced deprecated `datetime.utcnow()` calls with `datetime.now(timezone.utc)`.
+## 3. Initial Flask blueprint structure
+**Prompt:** *"Build a minimal Flask 3 app with blueprints for auth, customer code claiming and rewards, and an admin panel for the factory owner using Bootstrap 5."*
 
-## 5. Mistake #2 — Race Condition in `redeem()`, `WTF_CSRF_ENABLED` Left Unwired, and User-Only Rate Limit
-**What the AI wrote:**
-1. In `customer.py`, `redeem()` checked `balance_for(user["id"])` before acquiring a write lock, meaning two concurrent POST requests from the same customer could both pass the balance check and spend the same points twice.
-2. `config.py` defined `WTF_CSRF_ENABLED = False` in `TestConfig`, but the AI never implemented any CSRF validation in `app.py` or CSRF tokens in HTML forms.
-3. The `claim()` rate limit only counted failures by `user_id`, so someone creating multiple accounts from the same IP could bypass it.
+This generated `app.py`, `auth.py`, `customer.py`, `admin.py`, `main.py`, and the Jinja templates.
 
-**How I noticed:** While auditing `customer.py`, `config.py`, and the form templates before finalizing tests.  
-**How I fixed it:** Wrapped `redeem()` in `BEGIN IMMEDIATE` so SQLite serializes balance checks and deductions, added session-backed CSRF verification in `app.py` (with `{{ csrf_token() }}` hidden inputs across all POST forms and `WTF_CSRF_ENABLED = False` respected in `TestConfig`), and updated the claim rate-limit query to match `(user_id = ? OR (? IS NOT NULL AND ip_address = ?))`.
+## 4. Catching a broken import in `app.py` (AI mistake 1)
+When I first ran `python -m unittest discover -s tests -v`, test discovery crashed before running a single test:
 
-## 6. Mistake #3 — Missing Admin Links, Unused `void` Status, Open Redirect, and `NULL` Ledger Reference
-**What the AI wrote:**
-- `templates/base.html` omitted links to `/admin/codes` and `/admin/redemptions`, leaving the owner with no navbar route to reach them.
-- `codes` had `'void'` in its `CHECK` constraint and a `Void` filter tab in `admin/codes.html`, yet `admin.py` had no route to void a code or batch (nor to void/refund a pending redemption).
-- `customer.py` inserted `ref_id = NULL` into `points_ledger` when claiming a code.
-- `auth.py` redirected directly to `request.args.get("next")` on login without checking whether the target was an internal path (open redirect).
+`ImportError: cannot import name 'click' from 'flask'`
 
-**How I noticed:** Manually walking through every admin workflow and checking every route/SQL query against the schema.  
-**How I fixed it:** Added `Codes` and `Redemptions` to the admin navbar, added `void_code`, `void_batch`, and `void_redemption` routes (with audit logging and stock/point refunds), recorded the actual `code_id` in `points_ledger.ref_id`, added client-side CSV export on `batch_created.html`, and added `_safe_next_url()` in `auth.py`.
+The AI had written `from flask import Flask, click, render_template` in `app.py`, which does not work in Flask 3 because `click` is a separate package import. I fixed it to `import click` alongside `from flask import Flask, render_template`, and also swapped out `datetime.utcnow()` calls that threw Python 3.14 deprecation warnings for `datetime.now(timezone.utc)`.
 
-## 7. Expanding Tests & Fixing `pytest` Path Discovery
-**Prompt:** *"Write end-to-end tests covering auth, claiming, code reuse/expiry, rate limiting, voiding codes/batches, redemption fulfillment/refunds, CSRF, and open-redirect protection."*  
-**Mistake caught & fixed:** Running `pytest` directly initially failed with `ModuleNotFoundError: No module named 'app'` because the repository root was not on `sys.path`. Added `pytest.ini` with `pythonpath = .` and expanded `tests/test_app.py` to 22 tests, verifying that both `unittest` and `pytest` pass cleanly.
+## 5. Finding a race condition, unwired CSRF setting, and weak rate limit (AI mistake 2)
+While reading through `customer.py` and `config.py`, I noticed three problems the AI missed:
+1. `redeem()` called `balance_for(user["id"])` before starting a write transaction, so two simultaneous POST requests could both pass the balance check and double-spend points.
+2. `TestConfig` in `config.py` defined `WTF_CSRF_ENABLED = False`, yet `app.py` had no CSRF check at all and none of the forms included a CSRF token.
+3. The rate-limit query in `claim()` only checked `user_id`, so someone could create multiple accounts from the same IP to keep guessing codes.
+
+To fix these, I added `BEGIN IMMEDIATE` in `redeem()`, added a lightweight session CSRF check in `app.py` (with `csrf_token()` inputs in every POST form), and changed the rate-limit query to match either `user_id` or `ip_address`.
+
+## 6. Incomplete admin pages, open redirect, and NULL ledger links (AI mistake 3)
+Clicking through the owner portal turned up a few more gaps in what the AI generated:
+- The admin navbar in `templates/base.html` had no links to `/admin/codes` or `/admin/redemptions`, even though those routes existed.
+- The `codes` table allowed `status = 'void'` and `admin/codes.html` had a `Void` filter tab, but there was no button or route anywhere to actually void a code or a batch (and no way to void/refund a redemption).
+- `customer.py` left `ref_id` as `NULL` in `points_ledger` when claiming a box code.
+- `auth.py` passed `request.args.get("next")` straight into `redirect()`, allowing an external open redirect on `/login?next=https://...`.
+
+I added the missing navbar links, implemented `void_code`, `void_batch`, and `void_redemption` in `admin.py`, added a client-side CSV download button on `batch_created.html`, stored the real `code_id` in `points_ledger.ref_id`, and added `_safe_next_url()` in `auth.py`.
+
+## 7. Expanding the test suite and fixing `pytest`
+**Prompt:** *"Add tests for code normalization, voiding codes and batches, fulfilling and voiding redemptions, CSRF blocking, and open redirect prevention."*
+
+Running `pytest` directly initially failed with `ModuleNotFoundError: No module named 'app'` because the repo root was not on `sys.path`. Adding `pytest.ini` with `pythonpath = .` fixed it, and all 22 tests now pass under both `unittest` and `pytest`.

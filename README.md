@@ -1,59 +1,58 @@
-# BoxRewards — Customer Loyalty Rewards System
+# BoxRewards
 
-BoxRewards is a web application built for a factory that sells physical products in boxes. Every box is printed with a unique 12-character claim code. Customers create an account, enter codes from boxes they bought to collect points, and redeem those points for rewards. The factory owner gets a separate admin portal to generate printable code batches, manage the reward catalogue, fulfill redemptions, and monitor suspicious claim attempts.
+BoxRewards is a loyalty rewards web app for a factory that sells physical products in boxes. Each box gets a unique 12-character code printed on it. Customers sign up, type in codes from the boxes they buy to earn points, and swap those points for rewards. On the other side, the factory owner gets an admin panel to generate code batches, manage rewards and stock, mark orders as fulfilled, and keep an eye on failed or suspicious claims.
 
-## How It Addresses the Core Requirements
+## What it covers
 
-- **Proof of purchase:** Each box carries a unique, single-use 12-character code (`ABCD-EFGH-JKLM`) from a 30-character unambiguous alphabet. Codes are generated in batches and exported as CSV for printing on packaging.
-- **Fraud & reuse prevention:**
-  - Plaintext box codes are shown once when generated and stored only as SHA-256 hashes (`code_hash`), with a 4-character suffix (`code_hint`) for admin reference.
-  - Claiming uses an atomic conditional `UPDATE ... WHERE status = 'unused' AND expires_at > datetime('now')`, so concurrent requests or two different accounts cannot claim the same code.
-  - Failed claim attempts are rate-limited per user and IP address and logged in `audit_log`.
-  - Point redemptions run inside `BEGIN IMMEDIATE` transactions to prevent double-spending, and admins can void lost/recalled codes or batches at any time.
-- **Factory owner management & monitoring:**
-  - KPI overview (available/claimed/expired codes, points issued vs. redeemed, active customers, pending redemptions, 24h failed attempts).
-  - Batch generation (1–500 codes at a time with one-click CSV download) and batch/code voiding.
-  - Reward catalogue management (create rewards, adjust stock, show/hide items).
-  - Redemption fulfillment and void/refund workflow.
-  - Full audit log highlighting failed attempts and IP addresses.
+- **Proof of purchase:** Every box carries a one-time 12-character code (`ABCD-EFGH-JKLM`) generated from a 30-character alphabet that skips ambiguous characters (`I`, `O`, `0`, `1`). Codes are created in batches and can be downloaded as a CSV for printing.
+- **Preventing reuse and fraud:**
+  - Plaintext codes are only shown once when a batch is created. The database stores SHA-256 hashes (`code_hash`) plus the last 4 characters (`code_hint`) for reference.
+  - Code claiming uses a single conditional SQL `UPDATE` (`WHERE status = 'unused' AND expires_at > datetime('now')`), so two people or concurrent requests cannot claim the same box.
+  - Repeated invalid guesses trigger a temporary lockout per user and IP address, and all attempts go into `audit_log`.
+  - Reward redemptions run inside `BEGIN IMMEDIATE` transactions so points cannot be double-spent, and the owner can void individual codes or whole batches if stock gets lost or recalled.
+- **Owner dashboard and management:**
+  - Overview page with code counts, points issued vs. redeemed, active customers, pending redemptions, and 24-hour failed attempts.
+  - Batch creation (1 to 500 codes at a time with CSV export) and one-click voiding for unused codes.
+  - Reward catalogue controls (add rewards, update stock, hide/show items).
+  - Redemption fulfillment and void/refund handling.
+  - Full activity log highlighting failed attempts and IP addresses.
 
-## Tech Stack
+## Tech stack
 
-- **Backend:** Python 3, Flask 3
-- **Database:** SQLite (with `sqlite3` and foreign keys enabled)
-- **Frontend:** Server-rendered Jinja2 templates + Bootstrap 5
-- **Config:** `python-dotenv`
-- **Testing:** `unittest` / `pytest` using Flask's test client and isolated temporary SQLite databases
+- Python 3 + Flask 3
+- SQLite (`sqlite3`, foreign keys enabled)
+- Jinja2 templates + Bootstrap 5
+- `python-dotenv`
+- `unittest` and `pytest` for automated tests
 
-## Setup & Run Instructions
+## Getting started locally
 
-1. Clone the repository and enter the project directory:
+1. Clone the repository:
    ```bash
    git clone https://github.com/MOHITBHATT119/Customer-Loyalty-Rewards-System.git
    cd Customer-Loyalty-Rewards-System
    ```
 
-2. Create a virtual environment and install dependencies:
+2. Set up a virtual environment and install dependencies:
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
    ```
 
-3. Create your local `.env` file from the template and fill in your own values:
+3. Copy `.env.example` to `.env` and update the secret key and admin password:
    ```bash
    cp .env.example .env
    ```
-   Make sure to replace `SECRET_KEY` and `ADMIN_PASSWORD` in `.env` before running outside local development.
 
-4. Seed demo data (optional — creates sample customers `alice`/`bob`, a 12-code launch batch printed to the terminal once, and 3 starter rewards):
+4. (Optional) Seed sample customers (`alice` and `bob`), 12 starter box codes (printed once to your terminal), and 3 rewards:
    ```bash
    flask --app app seed
    ```
 
-5. Start the development server:
+5. Run the app:
    ```bash
    flask --app app run --debug
    ```
-   Open `http://127.0.0.1:5000` in your browser.
+   Then open `http://127.0.0.1:5000`.
 
