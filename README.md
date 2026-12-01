@@ -1,58 +1,109 @@
 # BoxRewards
 
-BoxRewards is a loyalty rewards web app for a factory that sells physical products in boxes. Each box gets a unique 12-character code printed on it. Customers sign up, type in codes from the boxes they buy to earn points, and swap those points for rewards. On the other side, the factory owner gets an admin panel to generate code batches, manage rewards and stock, mark orders as fulfilled, and keep an eye on failed or suspicious claims.
+Loyalty rewards and purchase-verification platform for physical packaged goods. Each product box carries a unique single-use claim code; customers redeem codes for points and rewards, while factory administrators manage code batches, inventory, fulfillment, and fraud monitoring.
 
-## What it covers
+## Features
 
-- **Proof of purchase:** Every box carries a one-time 12-character code (`ABCD-EFGH-JKLM`) generated from a 30-character alphabet that skips ambiguous characters (`I`, `O`, `0`, `1`). Codes are created in batches and can be downloaded as a CSV for printing.
-- **Preventing reuse and fraud:**
-  - Plaintext codes are only shown once when a batch is created. The database stores SHA-256 hashes (`code_hash`) plus the last 4 characters (`code_hint`) for reference.
-  - Code claiming uses a single conditional SQL `UPDATE` (`WHERE status = 'unused' AND expires_at > datetime('now')`), so two people or concurrent requests cannot claim the same box.
-  - Repeated invalid guesses trigger a temporary lockout per user and IP address, and all attempts go into `audit_log`.
-  - Reward redemptions run inside `BEGIN IMMEDIATE` transactions so points cannot be double-spent, and the owner can void individual codes or whole batches if stock gets lost or recalled.
-- **Owner dashboard and management:**
-  - Overview page with code counts, points issued vs. redeemed, active customers, pending redemptions, and 24-hour failed attempts.
-  - Batch creation (1 to 500 codes at a time with CSV export) and one-click voiding for unused codes.
-  - Reward catalogue controls (add rewards, update stock, hide/show items).
-  - Redemption fulfillment and void/refund handling.
-  - Full activity log highlighting failed attempts and IP addresses.
+### Customer Portal
+- **Box code redemption:** Single-use 12-character codes (`ABCD-EFGH-JKLM`) using an unambiguous 30-character alphabet (`I`, `O`, `0`, `1` excluded) with automatic input formatting and case-insensitive normalization.
+- **Points ledger:** Append-only transaction ledger tracking every earned credit, reward redemption, and refund.
+- **Rewards catalogue & vouchers:** Real-time unlock progress bars, stock-checked redemptions, and `RDM-XXXX-XXXX` voucher codes with one-click copy.
 
-## Tech stack
+### Factory Owner Console (`/admin`)
+- **Programme overview:** Live metrics for available/claimed/expired codes, points issued vs. redeemed, active customers, pending redemptions, batch uptake progress, and 24-hour failed claim counts.
+- **Batch management:** Generate 1–500 box codes per batch with one-time plaintext display, clipboard copy, and CSV export for packaging print runs.
+- **Code & batch revocation:** Search masked code hints (`****-****-XXXX`), filter by status, and void individual unused codes or entire recalled batches.
+- **Catalogue & fulfillment:** Create rewards, update stock levels, toggle visibility, verify customer `RDM-` codes, mark orders `fulfilled`, or `void` active redemptions (automatically restoring stock and refunding points).
+- **Security audit log:** Full trail of claims, failed logins, redemptions, and admin actions with IP addresses and highlighted failures.
 
-- Python 3 + Flask 3
-- SQLite (`sqlite3`, foreign keys enabled)
-- Jinja2 templates + Bootstrap 5
-- `python-dotenv`
-- `unittest` and `pytest` for automated tests
+### Security & Anti-Fraud Controls
+- **Hashed code storage:** Plaintext box codes are never persisted; lookups use normalized SHA-256 digests (`code_hash`) alongside a 4-character `code_hint`.
+- **Atomic single-use claims:** Conditional `UPDATE` statements (`WHERE status = 'unused' AND expires_at > datetime('now')`) eliminate race conditions and cross-account code sharing.
+- **Transactional redemptions:** `BEGIN IMMEDIATE` SQLite locks prevent concurrent point double-spending.
+- **Abuse protection:** Sliding-window rate limiting on failed claims (per user and IP address), session CSRF validation on all state-changing requests, and internal-only login redirect validation.
 
-## Getting started locally
+## Tech Stack
 
-1. Clone the repository:
+| Component | Technology |
+| --- | --- |
+| Backend | Python 3, Flask 3 (Blueprint architecture) |
+| Database | SQLite (`sqlite3` with foreign-key enforcement) |
+| Frontend | Jinja2, Bootstrap 5, custom dark-mode CSS (`Inter` & `JetBrains Mono`) |
+| Configuration | `python-dotenv` |
+| Testing | `unittest`, `pytest` |
+
+## Project Structure
+
+```text
+.
+├── app.py                  # App factory, CSRF checks, admin bootstrap, CLI seed
+├── config.py               # Environment-backed Config and TestConfig
+├── db.py                   # SQLite schema, connection lifecycle, query helpers
+├── security.py             # Code generation, normalization, SHA-256 hashing
+├── main.py                 # Public landing route
+├── auth.py                 # Registration, login, logout, role decorators
+├── customer.py             # Customer dashboard, box claims, reward redemptions
+├── admin.py                # Owner overview, batches, codes, rewards, audit log
+├── static/style.css        # Theme tokens, layout, and component styling
+├── templates/              # Customer, auth, and admin Jinja2 templates
+├── tests/test_app.py       # End-to-end test suite
+├── .env.example            # Environment variable template
+├── ARCHITECTURE.md         # Stack decisions, schema, and flow diagrams
+├── ASSUMPTIONS.md          # Product and security design assumptions
+└── AI_LOG.md               # Development prompts and defect fixes
+```
+
+## Configuration
+
+Copy `.env.example` to `.env` and configure values for your environment:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SECRET_KEY` | `dev-only-secret-change-me` | Flask session and CSRF signing secret (set a strong random value) |
+| `DATABASE_PATH` | `loyalty.db` | Path to the SQLite database file |
+| `ADMIN_USERNAME` | `admin` | Initial factory owner username created on first boot |
+| `ADMIN_PASSWORD` | `admin123` | Initial factory owner password (change before production use) |
+| `POINTS_PER_BOX` | `10` | Points awarded per valid box code |
+| `CODE_EXPIRY_DAYS` | `365` | Default validity window for newly generated batches |
+| `RATE_LIMIT_MAX_ATTEMPTS` | `5` | Failed claim attempts allowed before temporary lockout |
+| `RATE_LIMIT_WINDOW_MINUTES` | `10` | Sliding window duration for claim rate limiting |
+| `FLASK_DEBUG` | `0` | Enable Flask debug mode (`1` for local development only) |
+
+## Setup & Running Locally
+
+1. **Clone the repository**
    ```bash
    git clone https://github.com/MOHITBHATT119/Customer-Loyalty-Rewards-System.git
    cd Customer-Loyalty-Rewards-System
    ```
 
-2. Set up a virtual environment and install dependencies:
+2. **Create a virtual environment and install dependencies**
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
    ```
 
-3. Copy `.env.example` to `.env` and update the secret key and admin password:
+3. **Configure environment variables**
    ```bash
    cp .env.example .env
    ```
+   Update `SECRET_KEY` and `ADMIN_PASSWORD` in `.env`.
 
-4. (Optional) Seed sample customers (`alice` and `bob`), 12 starter box codes (printed once to your terminal), and 3 rewards:
+4. **Seed sample data (optional)**
+   Creates demo customers (`alice`, `bob`), 3 starter rewards, and a 12-code launch batch printed once to stdout:
    ```bash
    flask --app app seed
    ```
 
-5. Run the app:
+5. **Start the server**
    ```bash
-   flask --app app run --debug
+   flask --app app run
    ```
-   Then open `http://127.0.0.1:5000`.
+   Open `http://127.0.0.1:5000` in your browser.
 
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system structure, entity-relationship diagram, and claim flow
+- [ASSUMPTIONS.md](ASSUMPTIONS.md) — design trade-offs and operational assumptions
+- [AI_LOG.md](AI_LOG.md) — prompt log and defects caught during implementation
