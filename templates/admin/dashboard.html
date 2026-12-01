@@ -1,72 +1,81 @@
 {% extends "base.html" %}
 {% block title %}Overview - BoxRewards admin{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <h2 class="mb-0">Programme overview</h2>
+<div class="page-header">
+  <div>
+    <h2 class="h3 fw-bold mb-0">Programme overview</h2>
+    <p class="page-subtitle mb-0">Monitor code circulation, customer points, redemptions, and security events.</p>
+  </div>
   <a href="{{ url_for('admin.batches') }}" class="btn btn-primary">Generate box codes</a>
 </div>
 
 <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
-  <div class="col"><div class="card stat-card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small">Codes available</div><div class="fs-3 fw-bold">{{ stats.available_codes }}</div>
+  <div class="col"><div class="card stat-card h-100"><div class="card-body">
+    <div class="stat-label mb-1">Codes available</div><div class="fs-2 fw-bold stat-value">{{ stats.available_codes }}</div>
   </div></div></div>
-  <div class="col"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small">Codes claimed</div><div class="fs-3 fw-bold">{{ stats.claimed_codes }}</div>
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <div class="stat-label mb-1">Codes claimed</div><div class="fs-2 fw-bold stat-value">{{ stats.claimed_codes }}</div>
   </div></div></div>
-  <div class="col"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small">Points issued</div><div class="fs-3 fw-bold">{{ stats.points_issued }}</div>
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <div class="stat-label mb-1">Points issued</div><div class="fs-2 fw-bold stat-value">{{ stats.points_issued }}</div>
   </div></div></div>
-  <div class="col"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small">Points redeemed</div><div class="fs-3 fw-bold">{{ stats.points_redeemed }}</div>
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <div class="stat-label mb-1">Points redeemed</div><div class="fs-2 fw-bold stat-value">{{ stats.points_redeemed }}</div>
   </div></div></div>
-  <div class="col"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small">Active customers</div><div class="fs-3 fw-bold">{{ stats.customers }}</div>
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <div class="stat-label mb-1">Active customers</div><div class="fs-2 fw-bold stat-value">{{ stats.customers }}</div>
   </div></div></div>
-  <div class="col"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small">Rewards pending</div><div class="fs-3 fw-bold">{{ stats.pending_rewards }}</div>
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <div class="stat-label mb-1">Rewards pending</div><div class="fs-2 fw-bold stat-value">{{ stats.pending_rewards }}</div>
   </div></div></div>
-  <div class="col"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small">Expired codes</div><div class="fs-3 fw-bold">{{ stats.expired_codes }}</div>
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <div class="stat-label mb-1">Expired codes</div><div class="fs-2 fw-bold stat-value">{{ stats.expired_codes }}</div>
   </div></div></div>
-  <div class="col"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small">Failed attempts (24h)</div>
-    <div class="fs-3 fw-bold {{ 'text-danger' if stats.failed_24h else '' }}">{{ stats.failed_24h }}</div>
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <div class="stat-label mb-1">Failed attempts (24h)</div>
+    <div class="fs-2 fw-bold stat-value {{ 'text-danger' if stats.failed_24h else '' }}">{{ stats.failed_24h }}</div>
   </div></div></div>
 </div>
 
 <div class="row g-4">
   <div class="col-lg-6">
-    <div class="card shadow-sm h-100">
+    <div class="card h-100 overflow-hidden">
       <div class="card-header fw-semibold">Top customers by balance</div>
-      <table class="table mb-0">
-        <thead><tr><th>Customer</th><th>Points</th></tr></thead>
-        <tbody>
-          {% for row in top_customers %}
-            <tr><td>{{ row.username }}</td><td>{{ row.balance }}</td></tr>
-          {% else %}
-            <tr><td colspan="2" class="text-muted">No customers yet.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Customer</th><th class="text-end">Points</th></tr></thead>
+          <tbody>
+            {% for row in top_customers %}
+              <tr>
+                <td class="fw-medium">{{ row.username }}</td>
+                <td class="text-end mono fw-semibold">{{ row.balance }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="2" class="text-muted py-4 text-center">No customers yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
   <div class="col-lg-6">
-    <div class="card shadow-sm h-100">
-      <div class="card-header d-flex justify-content-between">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
         <span class="fw-semibold">Recent activity</span>
-        <a class="small" href="{{ url_for('admin.audit') }}">Full log</a>
+        <a class="small text-decoration-none" href="{{ url_for('admin.audit') }}">Full log &rarr;</a>
       </div>
       <ul class="list-group list-group-flush">
         {% for row in recent %}
-          <li class="list-group-item d-flex justify-content-between">
-            <span>
-              <span class="badge bg-{{ 'success' if row.success else 'danger' }}">
+          <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <span class="badge {{ 'badge-aries-success' if row.success else 'badge-aries-primary' }} me-1">
                 {{ 'OK' if row.success else 'FAIL' }}
               </span>
-              {{ row.action }} {% if row.username %}by {{ row.username }}{% endif %}
-              <small class="text-muted d-block">{{ row.detail }}</small>
-            </span>
-            <small class="text-muted">{{ row.created_at }}</small>
+              <span class="fw-medium mono small">{{ row.action }}</span>
+              {% if row.username %}<span class="text-muted small">by {{ row.username }}</span>{% endif %}
+              <small class="text-muted d-block mt-1">{{ row.detail }}</small>
+            </div>
+            <small class="text-muted mono text-nowrap" style="font-size:0.75rem">{{ row.created_at }}</small>
           </li>
         {% else %}
           <li class="list-group-item text-muted">Nothing recorded yet.</li>

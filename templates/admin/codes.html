@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Box codes - BoxRewards admin{% endblock %}
 {% block content %}
-<h2 class="mb-4">Box codes</h2>
-<ul class="nav nav-pills mb-3">
+<div class="page-header">
+  <div>
+    <h2 class="h3 fw-bold mb-0">Box codes</h2>
+    <p class="page-subtitle mb-0">Inspect masked code hints, claim status, and void unused codes.</p>
+  </div>
+</div>
+
+<ul class="nav nav-pills mb-4">
   {% for option in ['all', 'unused', 'claimed', 'void'] %}
     <li class="nav-item">
       <a class="nav-link {{ 'active' if status == option else '' }}"
@@ -10,32 +16,39 @@
     </li>
   {% endfor %}
 </ul>
-<div class="table-responsive">
-  <table class="table table-white bg-white shadow-sm">
-    <thead><tr><th>ID</th><th>Code hint</th><th>Batch</th><th>Status</th><th>Claimed by</th><th>Expires</th><th></th></tr></thead>
-    <tbody>
-      {% for code in codes %}
-        <tr>
-          <td>{{ code.id }}</td>
-          <td>****-****-{{ code.code_hint }}</td>
-          <td>{{ code.batch_name }}</td>
-          <td><span class="badge bg-{{ 'success' if code.status == 'claimed' else 'secondary' if code.status == 'void' else 'primary' }}">{{ code.status }}</span></td>
-          <td>{{ code.claimed_by or '-' }}</td>
-          <td class="small">{{ code.expires_at }}</td>
-          <td>
-            {% if code.status == 'unused' %}
-              <form method="post" action="{{ url_for('admin.void_code', code_id=code.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="status" value="{{ status }}">
-                <button class="btn btn-sm btn-outline-danger" type="submit">Void</button>
-              </form>
-            {% endif %}
-          </td>
-        </tr>
-      {% else %}
-        <tr><td colspan="7" class="text-muted">No codes found.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>ID</th><th>Code hint</th><th>Batch</th><th>Status</th><th>Claimed by</th><th>Expires (UTC)</th><th></th></tr></thead>
+      <tbody>
+        {% for code in codes %}
+          <tr>
+            <td class="mono text-muted">#{{ code.id }}</td>
+            <td><code>****-****-{{ code.code_hint }}</code></td>
+            <td>{{ code.batch_name }}</td>
+            <td>
+              <span class="badge {{ 'badge-aries-success' if code.status == 'claimed' else 'badge-aries-muted' if code.status == 'void' else 'badge-aries-primary' }}">
+                {{ code.status }}
+              </span>
+            </td>
+            <td>{{ code.claimed_by or '-' }}</td>
+            <td class="small text-muted mono">{{ code.expires_at }}</td>
+            <td class="text-end">
+              {% if code.status == 'unused' %}
+                <form method="post" action="{{ url_for('admin.void_code', code_id=code.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="{{ status }}">
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Void</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-muted py-4 text-center">No codes found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

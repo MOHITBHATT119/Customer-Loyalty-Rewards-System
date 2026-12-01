@@ -1,30 +1,36 @@
 {% extends "base.html" %}
 {% block title %}My points - BoxRewards{% endblock %}
 {% block content %}
-<h2 class="mb-4">My points</h2>
+<div class="page-header">
+  <div>
+    <h2 class="h3 fw-bold mb-0">My points</h2>
+    <p class="page-subtitle mb-0">Claim box codes and track your loyalty balance.</p>
+  </div>
+  <a href="{{ url_for('customer.rewards') }}" class="btn btn-outline-secondary">Browse rewards</a>
+</div>
 
 <div class="row g-3 mb-4">
   <div class="col-md-4">
-    <div class="card stat-card shadow-sm h-100">
+    <div class="card stat-card h-100">
       <div class="card-body">
-        <div class="text-muted small">Available points</div>
-        <div class="display-6 fw-bold">{{ balance }}</div>
+        <div class="stat-label mb-1">Available points</div>
+        <div class="display-6 fw-bold stat-value">{{ balance }}</div>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card shadow-sm h-100">
+    <div class="card h-100">
       <div class="card-body">
-        <div class="text-muted small">Boxes claimed</div>
-        <div class="display-6 fw-bold">{{ claimed }}</div>
+        <div class="stat-label mb-1">Boxes claimed</div>
+        <div class="display-6 fw-bold stat-value">{{ claimed }}</div>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card shadow-sm h-100">
+    <div class="card h-100">
       <div class="card-body">
-        <div class="text-muted small">Rewards unlocked</div>
-        <div class="display-6 fw-bold">{{ redeemed }}</div>
+        <div class="stat-label mb-1">Rewards unlocked</div>
+        <div class="display-6 fw-bold stat-value">{{ redeemed }}</div>
       </div>
     </div>
   </div>
@@ -32,11 +38,11 @@
 
 <div class="row g-4">
   <div class="col-lg-6">
-    <div class="card shadow-sm">
+    <div class="card">
       <div class="card-header fw-semibold">Claim a box code</div>
       <div class="card-body">
-        <p class="text-muted small">
-          Enter the 12-character code printed on your box. Each code can only be used once.
+        <p class="text-muted small mb-3">
+          Enter the 12-character code printed on your box. Hyphens and letter case are optional.
         </p>
         <form method="post" action="{{ url_for('customer.claim') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -49,13 +55,16 @@
       </div>
     </div>
 
-    <div class="card shadow-sm mt-4">
+    <div class="card mt-4">
       <div class="card-header fw-semibold">Points activity</div>
       <ul class="list-group list-group-flush">
         {% for entry in activity %}
-          <li class="list-group-item d-flex justify-content-between">
-            <span>{{ entry.reason }} <small class="text-muted d-block">{{ entry.created_at }}</small></span>
-            <span class="fw-bold {{ 'text-success' if entry.delta > 0 else 'text-danger' }}">
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>
+              <span class="fw-medium">{{ entry.reason }}</span>
+              <small class="text-muted d-block mono" style="font-size:0.78rem">{{ entry.created_at }}</small>
+            </span>
+            <span class="fw-bold mono {{ 'text-success' if entry.delta > 0 else 'text-danger' }}">
               {{ '+' if entry.delta > 0 else '' }}{{ entry.delta }}
             </span>
           </li>
@@ -67,16 +76,21 @@
   </div>
 
   <div class="col-lg-6">
-    <div class="card shadow-sm">
+    <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
         <span class="fw-semibold">Rewards you can afford</span>
-        <a class="small" href="{{ url_for('customer.rewards') }}">See all</a>
+        <a class="small text-decoration-none" href="{{ url_for('customer.rewards') }}">See all &rarr;</a>
       </div>
       <ul class="list-group list-group-flush">
         {% for reward in rewards %}
           <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>{{ reward.name }}</span>
-            <span class="badge bg-primary rounded-pill">{{ reward.point_cost }} pts</span>
+            <div>
+              <span class="fw-medium">{{ reward.name }}</span>
+              {% if reward.description %}
+                <small class="text-muted d-block">{{ reward.description }}</small>
+              {% endif %}
+            </div>
+            <span class="badge badge-aries-primary mono">{{ reward.point_cost }} pts</span>
           </li>
         {% else %}
           <li class="list-group-item text-muted">Keep claiming box codes to unlock a reward.</li>

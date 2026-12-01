@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Page not found - BoxRewards{% endblock %}
 {% block content %}
-<div class="text-center py-5">
-  <h1 class="display-1 fw-bold text-muted">404</h1>
-  <p class="lead">We could not find that page.</p>
-  <a href="{{ url_for('main.index') }}" class="btn btn-primary">Back to home</a>
+<div class="row justify-content-center py-5">
+  <div class="col-md-6">
+    <div class="card text-center p-5">
+      <div class="display-2 fw-bold mono text-muted mb-2">404</div>
+      <p class="lead text-muted mb-4">We could not find that page.</p>
+      <div>
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary">Back to home</a>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

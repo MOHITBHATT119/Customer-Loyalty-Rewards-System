@@ -1,25 +1,36 @@
 {% extends "base.html" %}
 {% block title %}Activity log - BoxRewards admin{% endblock %}
 {% block content %}
-<h2 class="mb-4">Activity log</h2>
-<p class="text-muted">Failed claims are highlighted - a spike can indicate code guessing.</p>
-<div class="table-responsive">
-  <table class="table table-white bg-white shadow-sm">
-    <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Result</th><th>Detail</th><th>IP</th></tr></thead>
-    <tbody>
-      {% for entry in entries %}
-        <tr class="{{ 'table-danger' if not entry.success else '' }}">
-          <td class="small">{{ entry.created_at }}</td>
-          <td>{{ entry.username or '-' }}</td>
-          <td>{{ entry.action }}</td>
-          <td><span class="badge bg-{{ 'success' if entry.success else 'danger' }}">{{ 'OK' if entry.success else 'FAIL' }}</span></td>
-          <td class="small">{{ entry.detail }}</td>
-          <td class="small">{{ entry.ip_address or '-' }}</td>
-        </tr>
-      {% else %}
-        <tr><td colspan="6" class="text-muted">No activity recorded.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="page-header">
+  <div>
+    <h2 class="h3 fw-bold mb-0">Activity log</h2>
+    <p class="page-subtitle mb-0">Failed claims and login errors are highlighted so guessing spikes stand out.</p>
+  </div>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Time (UTC)</th><th>User</th><th>Action</th><th>Result</th><th>Detail</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr class="{{ 'aries-row-fail' if not entry.success else '' }}">
+            <td class="small text-muted mono text-nowrap">{{ entry.created_at }}</td>
+            <td>{{ entry.username or '-' }}</td>
+            <td class="mono small">{{ entry.action }}</td>
+            <td>
+              <span class="badge {{ 'badge-aries-success' if entry.success else 'badge-aries-primary' }}">
+                {{ 'OK' if entry.success else 'FAIL' }}
+              </span>
+            </td>
+            <td class="small">{{ entry.detail }}</td>
+            <td class="small text-muted mono">{{ entry.ip_address or '-' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-muted py-4 text-center">No activity recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

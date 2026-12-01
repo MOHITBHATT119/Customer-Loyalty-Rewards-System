@@ -1,38 +1,53 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Loyalty Rewards{% endblock %}</title>
+  <title>{% block title %}BoxRewards{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+<nav class="navbar navbar-expand-lg aries-nav sticky-top mb-4">
   <div class="container">
-    <a class="navbar-brand" href="{{ url_for('main.index') }}">BoxRewards</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+    <a class="aries-brand" href="{{ url_for('main.index') }}">
+      <span class="aries-brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+          <path d="m3.3 7 8.7 5 8.7-5"/>
+          <path d="M12 22V12"/>
+        </svg>
+      </span>
+      <span>BoxRewards</span>
+      {% if session.get('role') == 'admin' %}
+        <span class="aries-role-pill">Owner</span>
+      {% endif %}
+    </a>
+    <button class="navbar-toggler border-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav ms-auto">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
         {% if session.get('user_id') %}
           {% if session.get('role') == 'admin' %}
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.dashboard') }}">Overview</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.batches') }}">Batches</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.codes') }}">Codes</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.rewards') }}">Rewards</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.redemptions') }}">Redemptions</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.audit') }}">Activity</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'admin.dashboard' else '' }}" href="{{ url_for('admin.dashboard') }}">Overview</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'admin.batches' else '' }}" href="{{ url_for('admin.batches') }}">Batches</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'admin.codes' else '' }}" href="{{ url_for('admin.codes') }}">Codes</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'admin.rewards' else '' }}" href="{{ url_for('admin.rewards') }}">Rewards</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'admin.redemptions' else '' }}" href="{{ url_for('admin.redemptions') }}">Redemptions</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'admin.audit' else '' }}" href="{{ url_for('admin.audit') }}">Activity</a></li>
           {% else %}
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('customer.dashboard') }}">My points</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('customer.rewards') }}">Rewards</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('customer.redemptions') }}">My rewards</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'customer.dashboard' else '' }}" href="{{ url_for('customer.dashboard') }}">My points</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'customer.rewards' else '' }}" href="{{ url_for('customer.rewards') }}">Rewards</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'customer.redemptions' else '' }}" href="{{ url_for('customer.redemptions') }}">My rewards</a></li>
           {% endif %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.logout') }}">Log out</a></li>
+          <li class="nav-item ms-lg-2"><a class="nav-link" href="{{ url_for('auth.logout') }}">Log out</a></li>
         {% else %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Log in</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.register') }}">Register</a></li>
+          <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'auth.login' else '' }}" href="{{ url_for('auth.login') }}">Log in</a></li>
+          <li class="nav-item ms-lg-1"><a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Register</a></li>
         {% endif %}
       </ul>
     </div>
@@ -43,9 +58,9 @@
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       {% for category, message in messages %}
-        <div class="alert alert-{{ 'warning' if category == 'warning' else category }} alert-dismissible fade show" role="alert">
+        <div class="alert alert-{{ 'warning' if category == 'warning' else category }} alert-dismissible fade show mb-4" role="alert">
           {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
       {% endfor %}
     {% endif %}
@@ -53,8 +68,11 @@
   {% block content %}{% endblock %}
 </main>
 
-<footer class="container text-muted small border-top py-3">
-  BoxRewards &middot; Demo loyalty programme
+<footer class="aries-footer mt-auto">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>BoxRewards &middot; Factory Loyalty System</span>
+    <span class="mono small">Single-use box verification</span>
+  </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

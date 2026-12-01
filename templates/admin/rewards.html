@@ -1,10 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Manage rewards - BoxRewards admin{% endblock %}
 {% block content %}
-<h2 class="mb-4">Manage rewards</h2>
+<div class="page-header">
+  <div>
+    <h2 class="h3 fw-bold mb-0">Manage rewards</h2>
+    <p class="page-subtitle mb-0">Configure catalogue items, point pricing, stock counts, and visibility.</p>
+  </div>
+</div>
+
 <div class="row g-4">
   <div class="col-lg-4">
-    <div class="card shadow-sm">
+    <div class="card">
       <div class="card-header fw-semibold">Add a reward</div>
       <div class="card-body">
         <form method="post">
@@ -14,46 +20,55 @@
           <div class="mb-3"><label class="form-label" for="description">Description</label>
             <input class="form-control" id="description" name="description"></div>
           <div class="mb-3"><label class="form-label" for="point_cost">Point cost</label>
-            <input class="form-control" id="point_cost" name="point_cost" type="number" min="1" required></div>
-          <div class="mb-3"><label class="form-label" for="stock">Stock</label>
-            <input class="form-control" id="stock" name="stock" type="number" min="0" required></div>
+            <input class="form-control mono" id="point_cost" name="point_cost" type="number" min="1" required></div>
+          <div class="mb-4"><label class="form-label" for="stock">Stock</label>
+            <input class="form-control mono" id="stock" name="stock" type="number" min="0" required></div>
           <button class="btn btn-primary w-100" type="submit">Add reward</button>
         </form>
       </div>
     </div>
   </div>
   <div class="col-lg-8">
-    <div class="card shadow-sm">
+    <div class="card overflow-hidden">
       <div class="card-header fw-semibold">Current rewards</div>
-      <table class="table mb-0 align-middle">
-        <thead><tr><th>Name</th><th>Cost</th><th>Stock</th><th>Visible</th><th>Actions</th></tr></thead>
-        <tbody>
-          {% for reward in rewards %}
-            <tr>
-              <td>{{ reward.name }}<small class="text-muted d-block">{{ reward.description }}</small></td>
-              <td>{{ reward.point_cost }}</td>
-              <td>
-                <form method="post" action="{{ url_for('admin.update_stock', reward_id=reward.id) }}" class="d-flex gap-1">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <input class="form-control form-control-sm" style="width:70px" type="number" min="0" name="stock" value="{{ reward.stock }}">
-                  <button class="btn btn-sm btn-outline-secondary" type="submit">Set</button>
-                </form>
-              </td>
-              <td><span class="badge bg-{{ 'success' if reward.is_active else 'secondary' }}">{{ 'yes' if reward.is_active else 'no' }}</span></td>
-              <td>
-                <form method="post" action="{{ url_for('admin.toggle_reward', reward_id=reward.id) }}">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button class="btn btn-sm btn-outline-primary" type="submit">
-                    {{ 'Hide' if reward.is_active else 'Show' }}
-                  </button>
-                </form>
-              </td>
-            </tr>
-          {% else %}
-            <tr><td colspan="5" class="text-muted">No rewards configured.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Name</th><th>Cost</th><th>Stock</th><th>Visible</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for reward in rewards %}
+              <tr>
+                <td>
+                  <span class="fw-medium">{{ reward.name }}</span>
+                  <small class="text-muted d-block">{{ reward.description }}</small>
+                </td>
+                <td class="mono">{{ reward.point_cost }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.update_stock', reward_id=reward.id) }}" class="d-flex gap-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input class="form-control form-control-sm mono" style="width:76px" type="number" min="0" name="stock" value="{{ reward.stock }}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Set</button>
+                  </form>
+                </td>
+                <td>
+                  <span class="badge {{ 'badge-aries-success' if reward.is_active else 'badge-aries-muted' }}">
+                    {{ 'yes' if reward.is_active else 'no' }}
+                  </span>
+                </td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.toggle_reward', reward_id=reward.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">
+                      {{ 'Hide' if reward.is_active else 'Show' }}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-muted py-4 text-center">No rewards configured.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>

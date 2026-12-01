@@ -1,30 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Home - BoxRewards{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-lg-8 text-center py-5">
-    <h1 class="display-5 fw-bold">Bought one of our boxes?</h1>
-    <p class="lead text-muted">
-      Find the printed code inside the box, enter it here, and collect points
-      towards free products and discounts.
-    </p>
-    <div class="d-flex gap-2 justify-content-center mt-4">
-      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Join the programme</a>
-      <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-lg">Log in</a>
+<section class="aries-hero text-center mb-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <span class="badge badge-aries-primary mb-3">FACTORY LOYALTY PROGRAMME</span>
+      <h1 class="display-5 fw-bold mb-3">Bought one of our boxes?</h1>
+      <p class="lead text-muted mb-4">
+        Find the printed 12-character code inside your box, verify it in seconds,
+        and collect points toward free products and discounts.
+      </p>
+      <div class="d-flex flex-wrap gap-2 justify-content-center">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Join the programme</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-lg">Log in</a>
+      </div>
     </div>
-    <hr class="my-5">
-    <div class="row text-start">
-      <div class="col-md-4">
-        <h6 class="fw-bold">1. Find your code</h6>
-        <p class="text-muted small">Every box carries a unique 12-character code.</p>
+  </div>
+</section>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="aries-step-num">01</div>
+        <h6 class="fw-bold mb-2">Find your code</h6>
+        <p class="text-muted small mb-0">
+          Every sealed box carries a unique 12-character code like <span class="mono">ABCD-EFGH-JKLM</span>.
+        </p>
       </div>
-      <div class="col-md-4">
-        <h6 class="fw-bold">2. Claim your points</h6>
-        <p class="text-muted small">Codes work once, so nobody else can reuse yours.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="aries-step-num">02</div>
+        <h6 class="fw-bold mb-2">Claim your points</h6>
+        <p class="text-muted small mb-0">
+          Each code validates once and locks to your account immediately, preventing reuse.
+        </p>
       </div>
-      <div class="col-md-4">
-        <h6 class="fw-bold">3. Pick a reward</h6>
-        <p class="text-muted small">Exchange points for the rewards you actually want.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="aries-step-num">03</div>
+        <h6 class="fw-bold mb-2">Pick a reward</h6>
+        <p class="text-muted small mb-0">
+          Trade your points for free boxes, branded gear, or instant voucher codes.
+        </p>
       </div>
     </div>
   </div>

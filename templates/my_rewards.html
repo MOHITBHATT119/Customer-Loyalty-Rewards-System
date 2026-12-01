@@ -1,25 +1,38 @@
 {% extends "base.html" %}
 {% block title %}My rewards - BoxRewards{% endblock %}
 {% block content %}
-<h2 class="mb-4">My rewards</h2>
-<div class="table-responsive">
-  <table class="table table-white bg-white shadow-sm align-middle">
-    <thead>
-      <tr><th>Reward</th><th>Redemption code</th><th>Points</th><th>Status</th><th>Date</th></tr>
-    </thead>
-    <tbody>
-      {% for item in redemptions %}
-        <tr>
-          <td>{{ item.reward_name }}</td>
-          <td><code>{{ item.redemption_code }}</code></td>
-          <td>{{ item.points_spent }}</td>
-          <td><span class="badge bg-{{ 'success' if item.status == 'fulfilled' else 'secondary' if item.status == 'void' else 'primary' }}">{{ item.status }}</span></td>
-          <td class="text-muted small">{{ item.created_at }}</td>
-        </tr>
-      {% else %}
-        <tr><td colspan="5" class="text-muted">You have not redeemed any rewards yet.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="page-header">
+  <div>
+    <h2 class="h3 fw-bold mb-0">My rewards</h2>
+    <p class="page-subtitle mb-0">Show your redemption voucher code to the factory team to claim your reward.</p>
+  </div>
+  <a href="{{ url_for('customer.rewards') }}" class="btn btn-outline-secondary">Browse catalogue</a>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Reward</th><th>Redemption code</th><th>Points</th><th>Status</th><th>Date (UTC)</th></tr>
+      </thead>
+      <tbody>
+        {% for item in redemptions %}
+          <tr>
+            <td class="fw-medium">{{ item.reward_name }}</td>
+            <td><code>{{ item.redemption_code }}</code></td>
+            <td class="mono">{{ item.points_spent }}</td>
+            <td>
+              <span class="badge {{ 'badge-aries-success' if item.status == 'fulfilled' else 'badge-aries-muted' if item.status == 'void' else 'badge-aries-primary' }}">
+                {{ item.status }}
+              </span>
+            </td>
+            <td class="text-muted small mono">{{ item.created_at }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-muted py-4 text-center">You have not redeemed any rewards yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

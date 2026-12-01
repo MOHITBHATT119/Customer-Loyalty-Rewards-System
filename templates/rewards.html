@@ -1,27 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Rewards - BoxRewards{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <h2 class="mb-0">Rewards catalogue</h2>
-  <span class="badge bg-success fs-6">{{ balance }} points available</span>
+<div class="page-header">
+  <div>
+    <h2 class="h3 fw-bold mb-0">Rewards catalogue</h2>
+    <p class="page-subtitle mb-0">Exchange your box points for physical items or discount vouchers.</p>
+  </div>
+  <span class="badge badge-aries-success fs-6 px-3 py-2 mono">{{ balance }} points available</span>
 </div>
+
 <div class="row row-cols-1 row-cols-md-3 g-4">
   {% for reward in rewards %}
     <div class="col">
-      <div class="card h-100 reward-card shadow-sm">
-        <div class="card-body">
-          <h5 class="card-title">{{ reward.name }}</h5>
-          <p class="card-text text-muted small">{{ reward.description }}</p>
-          <p class="card-text">
-            <span class="badge bg-primary">{{ reward.point_cost }} points</span>
+      <div class="card h-100 reward-card">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h5 class="card-title fw-semibold mb-0">{{ reward.name }}</h5>
+            <span class="badge badge-aries-primary mono">{{ reward.point_cost }} pts</span>
+          </div>
+          <p class="card-text text-muted small flex-grow-1">{{ reward.description or 'Official BoxRewards item.' }}</p>
+          <div class="mt-2">
             {% if reward.stock == 0 %}
-              <span class="badge bg-secondary">Out of stock</span>
+              <span class="badge badge-aries-muted">Out of stock</span>
             {% else %}
-              <span class="badge bg-light text-dark">{{ reward.stock }} left</span>
+              <span class="badge badge-aries-muted mono">{{ reward.stock }} in stock</span>
             {% endif %}
-          </p>
+          </div>
         </div>
-        <div class="card-footer bg-white border-0 pt-0">
+        <div class="card-footer">
           {% if not reward.is_active or reward.stock == 0 %}
             <button class="btn btn-outline-secondary w-100" disabled>Unavailable</button>
           {% elif balance < reward.point_cost %}
@@ -38,7 +44,9 @@
       </div>
     </div>
   {% else %}
-    <div class="col-12"><p class="text-muted">No rewards have been added yet.</p></div>
+    <div class="col-12">
+      <div class="card"><div class="card-body text-muted">No rewards have been added yet.</div></div>
+    </div>
   {% endfor %}
 </div>
 {% endblock %}
