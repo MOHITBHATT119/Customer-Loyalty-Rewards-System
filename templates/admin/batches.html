@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Code batches - BoxRewards admin{% endblock %}
+{% block content %}
+<h2 class="mb-4">Box code batches</h2>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Generate a new batch</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="name">Batch name</label>
+            <input class="form-control" id="name" name="name" placeholder="e.g. Autumn shipment">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="quantity">Number of codes (1-500)</label>
+            <input class="form-control" id="quantity" name="quantity" type="number" min="1" max="500" required>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Generate codes</button>
+          <p class="text-muted small mt-3 mb-0">
+            Codes are printed on boxes. They are stored as hashes, so save the
+            generated list when it appears - it is shown only once.
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Existing batches</div>
+      <table class="table mb-0 align-middle">
+        <thead><tr><th>Name</th><th>Codes</th><th>Claimed</th><th>Expires</th><th>Created by</th><th></th></tr></thead>
+        <tbody>
+          {% for batch in batches %}
+            <tr>
+              <td>{{ batch.name }}</td>
+              <td>{{ batch.quantity }}</td>
+              <td>{{ batch.claimed }}</td>
+              <td class="small">{{ batch.expires_at }}</td>
+              <td>{{ batch.created_by_name }}</td>
+              <td>
+                {% if batch.unused > 0 %}
+                  <form method="post" action="{{ url_for('admin.void_batch', batch_id=batch.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Void unused ({{ batch.unused }})</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="text-muted">No batches yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

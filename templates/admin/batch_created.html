@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Batch created - BoxRewards admin{% endblock %}
+{% block content %}
+<div class="alert alert-warning">
+  <strong>Save these codes now.</strong> For security they are shown only on this
+  page - after you leave, only hashed versions remain in the database.
+</div>
+<h2 class="mb-4">Batch "{{ name }}" - {{ codes|length }} codes</h2>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+      {% for code in codes %}
+        <div class="col"><code class="code-input">{{ code }}</code></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<div class="d-flex gap-2 mt-4">
+  <button type="button" class="btn btn-outline-secondary" onclick="downloadCsv()">Download CSV</button>
+  <a href="{{ url_for('admin.batches') }}" class="btn btn-primary">Done</a>
+</div>
+<script>
+function downloadCsv() {
+  const codes = [{% for code in codes %}{{ code|tojson }}{% if not loop.last %},{% endif %}{% endfor %}];
+  const csv = "box_code\n" + codes.join("\n") + "\n";
+  const blob = new Blob([csv], {type: "text/csv"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "box-codes.csv";
+  link.click();
+}
+</script>
+{% endblock %}

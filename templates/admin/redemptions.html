@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Redemptions - BoxRewards admin{% endblock %}
+{% block content %}
+<h2 class="mb-4">Reward redemptions</h2>
+<ul class="nav nav-pills mb-3">
+  {% for option in ['all', 'active', 'fulfilled', 'void'] %}
+    <li class="nav-item">
+      <a class="nav-link {{ 'active' if status == option else '' }}"
+         href="{{ url_for('admin.redemptions', status=option) }}">{{ option|capitalize }}</a>
+    </li>
+  {% endfor %}
+</ul>
+<div class="table-responsive">
+  <table class="table table-white bg-white shadow-sm align-middle">
+    <thead><tr><th>Code</th><th>Reward</th><th>Customer</th><th>Points</th><th>Status</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+      {% for item in redemptions %}
+        <tr>
+          <td><code>{{ item.redemption_code }}</code></td>
+          <td>{{ item.reward_name }}</td>
+          <td>{{ item.username }}</td>
+          <td>{{ item.points_spent }}</td>
+          <td><span class="badge bg-{{ 'success' if item.status == 'fulfilled' else 'secondary' if item.status == 'void' else 'primary' }}">{{ item.status }}</span></td>
+          <td class="small">{{ item.created_at }}</td>
+          <td>
+            {% if item.status == 'active' %}
+              <div class="d-flex gap-1">
+                <form method="post" action="{{ url_for('admin.fulfill', redemption_id=item.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-success" type="submit">Fulfil</button>
+                </form>
+                <form method="post" action="{{ url_for('admin.void_redemption', redemption_id=item.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Void</button>
+                </form>
+              </div>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="text-muted">No redemptions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
