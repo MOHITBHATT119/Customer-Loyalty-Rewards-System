@@ -1,0 +1,20 @@
+body {
+  background: #f7f8fa;
+}
+
+.stat-card {
+  border-left: 4px solid #0d6efd;
+}
+
+.code-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.reward-card {
+  transition: transform .15s ease-in-out;
+}
+.reward-card:hover {
+  transform: translateY(-2px);
+}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}My rewards - BoxRewards{% endblock %}
+{% block content %}
+<h2 class="mb-4">My rewards</h2>
+<div class="table-responsive">
+  <table class="table table-white bg-white shadow-sm align-middle">
+    <thead>
+      <tr><th>Reward</th><th>Redemption code</th><th>Points</th><th>Status</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for item in redemptions %}
+        <tr>
+          <td>{{ item.reward_name }}</td>
+          <td><code>{{ item.redemption_code }}</code></td>
+          <td>{{ item.points_spent }}</td>
+          <td><span class="badge bg-{{ 'success' if item.status == 'fulfilled' else 'secondary' if item.status == 'void' else 'primary' }}">{{ item.status }}</span></td>
+          <td class="text-muted small">{{ item.created_at }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-muted">You have not redeemed any rewards yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

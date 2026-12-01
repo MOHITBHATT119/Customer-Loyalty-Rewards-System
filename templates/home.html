@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Home - BoxRewards{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 text-center py-5">
+    <h1 class="display-5 fw-bold">Bought one of our boxes?</h1>
+    <p class="lead text-muted">
+      Find the printed code inside the box, enter it here, and collect points
+      towards free products and discounts.
+    </p>
+    <div class="d-flex gap-2 justify-content-center mt-4">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Join the programme</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-lg">Log in</a>
+    </div>
+    <hr class="my-5">
+    <div class="row text-start">
+      <div class="col-md-4">
+        <h6 class="fw-bold">1. Find your code</h6>
+        <p class="text-muted small">Every box carries a unique 12-character code.</p>
+      </div>
+      <div class="col-md-4">
+        <h6 class="fw-bold">2. Claim your points</h6>
+        <p class="text-muted small">Codes work once, so nobody else can reuse yours.</p>
+      </div>
+      <div class="col-md-4">
+        <h6 class="fw-bold">3. Pick a reward</h6>
+        <p class="text-muted small">Exchange points for the rewards you actually want.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

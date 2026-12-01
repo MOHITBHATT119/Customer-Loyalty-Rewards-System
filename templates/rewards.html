@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Rewards - BoxRewards{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="mb-0">Rewards catalogue</h2>
+  <span class="badge bg-success fs-6">{{ balance }} points available</span>
+</div>
+<div class="row row-cols-1 row-cols-md-3 g-4">
+  {% for reward in rewards %}
+    <div class="col">
+      <div class="card h-100 reward-card shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title">{{ reward.name }}</h5>
+          <p class="card-text text-muted small">{{ reward.description }}</p>
+          <p class="card-text">
+            <span class="badge bg-primary">{{ reward.point_cost }} points</span>
+            {% if reward.stock == 0 %}
+              <span class="badge bg-secondary">Out of stock</span>
+            {% else %}
+              <span class="badge bg-light text-dark">{{ reward.stock }} left</span>
+            {% endif %}
+          </p>
+        </div>
+        <div class="card-footer bg-white border-0 pt-0">
+          {% if not reward.is_active or reward.stock == 0 %}
+            <button class="btn btn-outline-secondary w-100" disabled>Unavailable</button>
+          {% elif balance < reward.point_cost %}
+            <button class="btn btn-outline-secondary w-100" disabled>
+              Need {{ reward.point_cost - balance }} more points
+            </button>
+          {% else %}
+            <form method="post" action="{{ url_for('customer.redeem', reward_id=reward.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-primary w-100" type="submit">Redeem</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12"><p class="text-muted">No rewards have been added yet.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

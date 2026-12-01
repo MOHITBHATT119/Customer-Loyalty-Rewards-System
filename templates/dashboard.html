@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}My points - BoxRewards{% endblock %}
+{% block content %}
+<h2 class="mb-4">My points</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Available points</div>
+        <div class="display-6 fw-bold">{{ balance }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Boxes claimed</div>
+        <div class="display-6 fw-bold">{{ claimed }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Rewards unlocked</div>
+        <div class="display-6 fw-bold">{{ redeemed }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Claim a box code</div>
+      <div class="card-body">
+        <p class="text-muted small">
+          Enter the 12-character code printed on your box. Each code can only be used once.
+        </p>
+        <form method="post" action="{{ url_for('customer.claim') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="input-group">
+            <input class="form-control code-input" name="code" placeholder="ABCD-EFGH-JKLM"
+                   maxlength="20" required>
+            <button class="btn btn-primary" type="submit">Claim {{ points_per_box }} points</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-header fw-semibold">Points activity</div>
+      <ul class="list-group list-group-flush">
+        {% for entry in activity %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ entry.reason }} <small class="text-muted d-block">{{ entry.created_at }}</small></span>
+            <span class="fw-bold {{ 'text-success' if entry.delta > 0 else 'text-danger' }}">
+              {{ '+' if entry.delta > 0 else '' }}{{ entry.delta }}
+            </span>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">No activity yet. Claim a box code to get started.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Rewards you can afford</span>
+        <a class="small" href="{{ url_for('customer.rewards') }}">See all</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for reward in rewards %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ reward.name }}</span>
+            <span class="badge bg-primary rounded-pill">{{ reward.point_cost }} pts</span>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">Keep claiming box codes to unlock a reward.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
