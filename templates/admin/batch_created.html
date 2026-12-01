@@ -12,7 +12,7 @@
     <p class="page-subtitle mb-0">{{ codes|length }} single-use box codes ready for printing.</p>
   </div>
   <div class="d-flex gap-2">
-    <button type="button" class="btn btn-outline-secondary" onclick="copyCodes()">Copy all</button>
+    <button type="button" class="btn btn-outline-secondary" id="copy-all-btn" onclick="copyAllCodes()">Copy all</button>
     <button type="button" class="btn btn-outline-secondary" onclick="downloadCsv()">Download CSV</button>
     <a href="{{ url_for('admin.batches') }}" class="btn btn-primary">Done</a>
   </div>
@@ -42,8 +42,13 @@ function downloadCsv() {
   link.download = "box-codes.csv";
   link.click();
 }
-function copyCodes() {
-  navigator.clipboard.writeText(generatedCodes.join("\n"));
+function copyAllCodes() {
+  if (!navigator.clipboard) return;
+  navigator.clipboard.writeText(generatedCodes.join("\n")).then(function () {
+    const btn = document.getElementById("copy-all-btn");
+    btn.textContent = "Copied";
+    setTimeout(function () { btn.textContent = "Copy all"; }, 1500);
+  });
 }
 </script>
 {% endblock %}

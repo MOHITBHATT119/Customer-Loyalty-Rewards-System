@@ -6,7 +6,13 @@
     <h2 class="h3 fw-bold mb-0">Programme overview</h2>
     <p class="page-subtitle mb-0">Monitor code circulation, customer points, redemptions, and security events.</p>
   </div>
-  <a href="{{ url_for('admin.batches') }}" class="btn btn-primary">Generate box codes</a>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <form method="get" action="{{ url_for('admin.redemptions') }}" class="d-flex gap-2">
+      <input class="form-control form-control-sm mono" name="q" placeholder="Verify RDM-XXXX..." style="width: 190px;">
+      <button class="btn btn-outline-secondary btn-sm" type="submit">Lookup</button>
+    </form>
+    <a href="{{ url_for('admin.batches') }}" class="btn btn-primary">Generate box codes</a>
+  </div>
 </div>
 
 <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
@@ -39,7 +45,30 @@
 
 <div class="row g-4">
   <div class="col-lg-6">
-    <div class="card h-100 overflow-hidden">
+    <div class="card mb-4 overflow-hidden">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Recent batch uptake</span>
+        <a class="small" href="{{ url_for('admin.batches') }}">Manage &rarr;</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for b in recent_batches %}
+          {% set pct = (b.claimed * 100 // b.quantity) if b.quantity else 0 %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-medium">{{ b.name }}</span>
+              <span class="small mono text-muted">{{ b.claimed }} / {{ b.quantity }} ({{ pct }}%)</span>
+            </div>
+            <div class="aries-progress">
+              <div class="aries-progress-bar" style="width: {{ pct }}%;"></div>
+            </div>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">No batches created yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card overflow-hidden">
       <div class="card-header fw-semibold">Top customers by balance</div>
       <div class="table-responsive">
         <table class="table table-hover">
@@ -62,7 +91,7 @@
     <div class="card h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
         <span class="fw-semibold">Recent activity</span>
-        <a class="small text-decoration-none" href="{{ url_for('admin.audit') }}">Full log &rarr;</a>
+        <a class="small" href="{{ url_for('admin.audit') }}">Full log &rarr;</a>
       </div>
       <ul class="list-group list-group-flush">
         {% for row in recent %}

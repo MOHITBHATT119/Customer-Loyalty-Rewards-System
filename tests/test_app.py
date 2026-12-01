@@ -331,6 +331,10 @@ class LoyaltyTestCase(unittest.TestCase):
             ).fetchone()["stock"]
             self.assertEqual(stock, 2)
 
+        search_res = self.client.get("/admin/redemptions?q=alice")
+        self.assertEqual(search_res.status_code, 200)
+        self.assertIn(b"RDM-", search_res.data)
+
     def test_open_redirect_is_blocked_on_login(self):
         self.register()
         res = self.client.post(

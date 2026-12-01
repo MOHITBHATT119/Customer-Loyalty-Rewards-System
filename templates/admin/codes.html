@@ -6,13 +6,21 @@
     <h2 class="h3 fw-bold mb-0">Box codes</h2>
     <p class="page-subtitle mb-0">Inspect masked code hints, claim status, and void unused codes.</p>
   </div>
+  <form method="get" class="d-flex gap-2">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input class="form-control form-control-sm" name="q" value="{{ q or '' }}" placeholder="Hint, batch, or user..." style="width: 210px;">
+    <button class="btn btn-outline-secondary btn-sm" type="submit">Filter</button>
+    {% if q %}
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.codes', status=status) }}">Clear</a>
+    {% endif %}
+  </form>
 </div>
 
 <ul class="nav nav-pills mb-4">
   {% for option in ['all', 'unused', 'claimed', 'void'] %}
     <li class="nav-item">
       <a class="nav-link {{ 'active' if status == option else '' }}"
-         href="{{ url_for('admin.codes', status=option) }}">{{ option|capitalize }}</a>
+         href="{{ url_for('admin.codes', status=option, q=q or None) }}">{{ option|capitalize }}</a>
     </li>
   {% endfor %}
 </ul>
@@ -36,7 +44,8 @@
             <td class="small text-muted mono">{{ code.expires_at }}</td>
             <td class="text-end">
               {% if code.status == 'unused' %}
-                <form method="post" action="{{ url_for('admin.void_code', code_id=code.id) }}">
+                <form method="post" action="{{ url_for('admin.void_code', code_id=code.id) }}"
+                      data-confirm="Void code ****-****-{{ code.code_hint }}? Customers will no longer be able to claim it.">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="status" value="{{ status }}">
                   <button class="btn btn-sm btn-outline-danger" type="submit">Void</button>

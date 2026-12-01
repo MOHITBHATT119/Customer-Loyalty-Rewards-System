@@ -15,7 +15,10 @@
           </div>
           <div class="mb-4">
             <label class="form-label" for="password">Password</label>
-            <input class="form-control" id="password" name="password" type="password" required>
+            <div class="aries-password-wrap">
+              <input class="form-control" id="password" name="password" type="password" required>
+              <button class="aries-password-toggle" type="button" data-toggle-password="password">Show</button>
+            </div>
           </div>
           <button class="btn btn-primary w-100" type="submit">Log in</button>
         </form>

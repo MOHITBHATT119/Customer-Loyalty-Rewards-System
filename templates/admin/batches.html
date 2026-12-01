@@ -47,7 +47,8 @@
                 <td class="text-muted">{{ batch.created_by_name }}</td>
                 <td class="text-end">
                   {% if batch.unused > 0 %}
-                    <form method="post" action="{{ url_for('admin.void_batch', batch_id=batch.id) }}">
+                    <form method="post" action="{{ url_for('admin.void_batch', batch_id=batch.id) }}"
+                          data-confirm="Void all {{ batch.unused }} unused code(s) in '{{ batch.name }}'? This cannot be undone.">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <button class="btn btn-sm btn-outline-danger" type="submit">Void unused ({{ batch.unused }})</button>
                     </form>

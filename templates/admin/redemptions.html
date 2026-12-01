@@ -6,13 +6,21 @@
     <h2 class="h3 fw-bold mb-0">Reward redemptions</h2>
     <p class="page-subtitle mb-0">Verify voucher codes, mark rewards fulfilled, or void and refund orders.</p>
   </div>
+  <form method="get" class="d-flex gap-2">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input class="form-control form-control-sm mono" name="q" value="{{ q or '' }}" placeholder="Code, user, or reward..." style="width: 220px;">
+    <button class="btn btn-outline-secondary btn-sm" type="submit">Search</button>
+    {% if q %}
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.redemptions', status=status) }}">Clear</a>
+    {% endif %}
+  </form>
 </div>
 
 <ul class="nav nav-pills mb-4">
   {% for option in ['all', 'active', 'fulfilled', 'void'] %}
     <li class="nav-item">
       <a class="nav-link {{ 'active' if status == option else '' }}"
-         href="{{ url_for('admin.redemptions', status=option) }}">{{ option|capitalize }}</a>
+         href="{{ url_for('admin.redemptions', status=option, q=q or None) }}">{{ option|capitalize }}</a>
     </li>
   {% endfor %}
 </ul>
@@ -24,7 +32,12 @@
       <tbody>
         {% for item in redemptions %}
           <tr>
-            <td><code>{{ item.redemption_code }}</code></td>
+            <td>
+              <div class="d-inline-flex align-items-center gap-2">
+                <code>{{ item.redemption_code }}</code>
+                <button type="button" class="btn-copy" data-copy="{{ item.redemption_code }}">Copy</button>
+              </div>
+            </td>
             <td class="fw-medium">{{ item.reward_name }}</td>
             <td>{{ item.username }}</td>
             <td class="mono">{{ item.points_spent }}</td>
@@ -41,7 +54,8 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-sm btn-outline-success" type="submit">Fulfil</button>
                   </form>
-                  <form method="post" action="{{ url_for('admin.void_redemption', redemption_id=item.id) }}">
+                  <form method="post" action="{{ url_for('admin.void_redemption', redemption_id=item.id) }}"
+                        data-confirm="Void {{ item.redemption_code }}? This will refund {{ item.points_spent }} points to {{ item.username }} and restore 1 stock.">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-sm btn-outline-danger" type="submit">Void</button>
                   </form>
@@ -50,7 +64,7 @@
             </td>
           </tr>
         {% else %}
-          <tr><td colspan="7" class="text-muted py-4 text-center">No redemptions yet.</td></tr>
+          <tr><td colspan="7" class="text-muted py-4 text-center">No redemptions match your filter.</td></tr>
         {% endfor %}
       </tbody>
     </table>

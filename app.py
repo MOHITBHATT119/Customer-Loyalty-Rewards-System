@@ -11,7 +11,7 @@ load_dotenv()
 from flask import Flask, abort, render_template, request, session
 
 from config import Config, TestConfig
-from db import close_db, get_db, init_db, query_one
+from db import balance_for, close_db, get_db, init_db, query_one
 from security import code_hint, generate_box_code, hash_code
 from werkzeug.security import generate_password_hash
 
@@ -52,13 +52,21 @@ def create_app(test_config=None):
                 abort(403)
 
     @app.context_processor
-    def _inject_csrf():
+    def _inject_template_globals():
+        from auth import current_user
+
         def csrf_token():
             if "_csrf_token" not in session:
                 session["_csrf_token"] = secrets.token_hex(24)
             return session["_csrf_token"]
 
-        return {"csrf_token": csrf_token}
+        user = current_user()
+        nav_balance = balance_for(user["id"]) if user and user["role"] == "customer" else None
+        return {
+            "csrf_token": csrf_token,
+            "nav_user": user,
+            "nav_balance": nav_balance,
+        }
 
     @app.errorhandler(404)
     def not_found(_error):

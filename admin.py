@@ -44,11 +44,17 @@ def dashboard():
         "LEFT JOIN users u ON u.id = a.user_id "
         "ORDER BY a.id DESC LIMIT 10"
     )
+    recent_batches = query_all(
+        "SELECT b.id, b.name, b.quantity, "
+        " (SELECT COUNT(*) FROM codes c WHERE c.batch_id = b.id AND c.status = 'claimed') AS claimed "
+        "FROM batches b ORDER BY b.id DESC LIMIT 4"
+    )
     return render_template(
         "admin/dashboard.html",
         stats=stats,
         top_customers=top_customers,
         recent=recent,
+        recent_batches=recent_batches,
     )
 
 
@@ -136,20 +142,26 @@ def current_user_id():
 @admin_required
 def codes():
     status = request.args.get("status", "all")
-    where = ""
-    params = ()
+    query_text = request.args.get("q", "").strip()
+    clauses = []
+    params = []
     if status in ("unused", "claimed", "void"):
-        where = "WHERE c.status = ?"
-        params = (status,)
+        clauses.append("c.status = ?")
+        params.append(status)
+    if query_text:
+        like = "%" + query_text + "%"
+        clauses.append("(c.code_hint LIKE ? OR b.name LIKE ? OR COALESCE(u.username, '') LIKE ?)")
+        params.extend([like, like, like])
+    where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     rows = query_all(
         "SELECT c.id, c.code_hint, c.status, c.created_at, c.claimed_at, "
         "c.expires_at, b.name AS batch_name, u.username AS claimed_by "
         "FROM codes c JOIN batches b ON b.id = c.batch_id "
         "LEFT JOIN users u ON u.id = c.claimed_by "
         + where + " ORDER BY c.id DESC LIMIT 200",
-        params,
+        tuple(params),
     )
-    return render_template("admin/codes.html", codes=rows, status=status)
+    return render_template("admin/codes.html", codes=rows, status=status, q=query_text)
 
 
 @bp.route("/codes/<int:code_id>/void", methods=["POST"])
@@ -241,19 +253,25 @@ def update_stock(reward_id):
 @admin_required
 def redemptions():
     status = request.args.get("status", "all")
-    where = ""
-    params = ()
+    query_text = request.args.get("q", "").strip()
+    clauses = []
+    params = []
     if status in ("active", "fulfilled", "void"):
-        where = "WHERE r.status = ?"
-        params = (status,)
+        clauses.append("r.status = ?")
+        params.append(status)
+    if query_text:
+        like = "%" + query_text + "%"
+        clauses.append("(r.redemption_code LIKE ? OR u.username LIKE ? OR rw.name LIKE ?)")
+        params.extend([like, like, like])
+    where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     rows = query_all(
         "SELECT r.*, u.username, rw.name AS reward_name FROM redemptions r "
         "JOIN users u ON u.id = r.user_id "
         "JOIN rewards rw ON rw.id = r.reward_id "
         + where + " ORDER BY r.id DESC LIMIT 200",
-        params,
+        tuple(params),
     )
-    return render_template("admin/redemptions.html", redemptions=rows, status=status)
+    return render_template("admin/redemptions.html", redemptions=rows, status=status, q=query_text)
 
 
 @bp.route("/redemptions/<int:redemption_id>/fulfill", methods=["POST"])

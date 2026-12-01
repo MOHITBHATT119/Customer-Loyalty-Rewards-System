@@ -4,7 +4,7 @@
 <div class="page-header">
   <div>
     <h2 class="h3 fw-bold mb-0">My rewards</h2>
-    <p class="page-subtitle mb-0">Show your redemption voucher code to the factory team to claim your reward.</p>
+    <p class="page-subtitle mb-0">Copy your voucher code and present it to the factory team to claim your reward.</p>
   </div>
   <a href="{{ url_for('customer.rewards') }}" class="btn btn-outline-secondary">Browse catalogue</a>
 </div>
@@ -19,7 +19,12 @@
         {% for item in redemptions %}
           <tr>
             <td class="fw-medium">{{ item.reward_name }}</td>
-            <td><code>{{ item.redemption_code }}</code></td>
+            <td>
+              <div class="d-inline-flex align-items-center gap-2">
+                <code>{{ item.redemption_code }}</code>
+                <button type="button" class="btn-copy" data-copy="{{ item.redemption_code }}">Copy</button>
+              </div>
+            </td>
             <td class="mono">{{ item.points_spent }}</td>
             <td>
               <span class="badge {{ 'badge-aries-success' if item.status == 'fulfilled' else 'badge-aries-muted' if item.status == 'void' else 'badge-aries-primary' }}">

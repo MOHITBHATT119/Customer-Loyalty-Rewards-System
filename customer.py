@@ -47,6 +47,10 @@ def dashboard():
         "AND point_cost <= ? ORDER BY point_cost LIMIT 4",
         (balance,),
     )
+    catalogue_preview = query_all(
+        "SELECT * FROM rewards WHERE is_active = 1 AND stock > 0 "
+        "ORDER BY point_cost LIMIT 4"
+    )
     return render_template(
         "dashboard.html",
         balance=balance,
@@ -54,6 +58,7 @@ def dashboard():
         claimed=claimed,
         redeemed=redeemed,
         rewards=rewards,
+        catalogue_preview=catalogue_preview,
         points_per_box=current_app.config["POINTS_PER_BOX"],
     )
 

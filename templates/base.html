@@ -44,7 +44,17 @@
             <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'customer.rewards' else '' }}" href="{{ url_for('customer.rewards') }}">Rewards</a></li>
             <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'customer.redemptions' else '' }}" href="{{ url_for('customer.redemptions') }}">My rewards</a></li>
           {% endif %}
-          <li class="nav-item ms-lg-2"><a class="nav-link" href="{{ url_for('auth.logout') }}">Log out</a></li>
+          {% if nav_user %}
+            <li class="nav-item d-none d-lg-block ms-lg-2">
+              <span class="aries-user-chip">
+                <span>@<strong>{{ nav_user.username }}</strong></span>
+                {% if nav_balance is not none %}
+                  <span class="mono" style="color:#FCA5A5">{{ nav_balance }} pts</span>
+                {% endif %}
+              </span>
+            </li>
+          {% endif %}
+          <li class="nav-item ms-lg-1"><a class="nav-link" href="{{ url_for('auth.logout') }}">Log out</a></li>
         {% else %}
           <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'auth.login' else '' }}" href="{{ url_for('auth.login') }}">Log in</a></li>
           <li class="nav-item ms-lg-1"><a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Register</a></li>
@@ -75,5 +85,54 @@
   </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener("input", function (e) {
+  const input = e.target.closest("[data-box-code]");
+  if (!input) return;
+  const clean = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+  const parts = clean.match(/.{1,4}/g) || [];
+  input.value = parts.join("-");
+  const counter = document.querySelector("[data-code-counter]");
+  if (counter) {
+    counter.textContent = clean.length + "/12";
+    counter.classList.toggle("is-complete", clean.length === 12);
+  }
+});
+
+document.addEventListener("click", function (e) {
+  const copyBtn = e.target.closest("[data-copy]");
+  if (copyBtn) {
+    const val = copyBtn.getAttribute("data-copy");
+    if (!val || !navigator.clipboard) return;
+    navigator.clipboard.writeText(val).then(function () {
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = "Copied";
+      copyBtn.classList.add("is-copied");
+      setTimeout(function () {
+        copyBtn.textContent = orig;
+        copyBtn.classList.remove("is-copied");
+      }, 1500);
+    });
+    return;
+  }
+
+  const toggleBtn = e.target.closest("[data-toggle-password]");
+  if (toggleBtn) {
+    const targetId = toggleBtn.getAttribute("data-toggle-password");
+    const field = document.getElementById(targetId);
+    if (!field) return;
+    const isPassword = field.type === "password";
+    field.type = isPassword ? "text" : "password";
+    toggleBtn.textContent = isPassword ? "Hide" : "Show";
+  }
+});
+
+document.addEventListener("submit", function (e) {
+  const form = e.target.closest("form[data-confirm]");
+  if (form && !window.confirm(form.getAttribute("data-confirm"))) {
+    e.preventDefault();
+  }
+});
+</script>
 </body>
 </html>
